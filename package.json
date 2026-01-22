@@ -1,0 +1,23 @@
+{
+  "name": "text-mmo",
+  "version": "0.1.0",
+  "description": "A narrative-agnostic text-based MMO engine with persistent evolving world",
+  "main": "server/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "client": "node client/client.js",
+    "dev": "node --watch server/index.js"
+  },
+  "keywords": ["mmo", "text-adventure", "mud", "interactive-fiction"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.16.0",
+    "better-sqlite3": "^9.2.2",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.3"
+  }
+}
