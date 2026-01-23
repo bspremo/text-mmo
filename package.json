@@ -7,7 +7,10 @@
   "scripts": {
     "start": "node server/index.js",
     "client": "node client/client.js",
-    "dev": "node --watch server/index.js"
+    "dev": "node --watch server/index.js",
+    "test": "node server/testing/fantasyTests.js",
+    "sim": "node server/testing/liveSimulation.js",
+    "sim:fast": "node server/testing/liveSimulation.js --ticks=100"
   },
   "keywords": ["mmo", "text-adventure", "mud", "interactive-fiction"],
   "author": "",
