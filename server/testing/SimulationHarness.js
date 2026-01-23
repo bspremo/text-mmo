@@ -354,9 +354,14 @@ export class SimulationHarness {
       // Execute evolution rules
       for (const rule of this.evolutionRules) {
         try {
-          const result = rule.evaluate(this.world);
-          if (result.triggered) {
-            this.stats.recordEvolutionEvent(rule.name, result);
+          const context = {
+            time: this.world.worldTime,
+            timestamp: Date.now()
+          };
+
+          if (rule.shouldTrigger(this.world, context)) {
+            rule.execute(this.world, context);
+            this.stats.recordEvolutionEvent(rule.name, { triggered: true, tick: this.stats.tickCount });
             if (this.verbose) {
               console.log(`[Tick ${this.stats.tickCount}] Evolution: ${rule.name}`);
             }
