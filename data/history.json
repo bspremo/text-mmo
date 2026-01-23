@@ -1,0 +1,34 @@
+{
+  "events": [
+    {
+      "event_type": "evolution",
+      "event_data": {
+        "ruleId": "wandering_merchant",
+        "ruleName": "Wandering Merchant",
+        "description": "A traveling merchant appears in town"
+      },
+      "world_time": 10,
+      "created_at": 1769186847827
+    },
+    {
+      "event_type": "evolution",
+      "event_data": {
+        "ruleId": "stranger_movement",
+        "ruleName": "Stranger Movement",
+        "description": "The mysterious stranger wanders through the forest"
+      },
+      "world_time": 15,
+      "created_at": 1769190018130
+    },
+    {
+      "event_type": "evolution",
+      "event_data": {
+        "ruleId": "day_night_cycle",
+        "ruleName": "Day/Night Cycle",
+        "description": "The world transitions between day and night"
+      },
+      "world_time": 20,
+      "created_at": 1769190752126
+    }
+  ]
+}

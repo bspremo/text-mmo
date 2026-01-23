@@ -1,5 +1,6 @@
 import { WebSocketServer } from 'ws';
 import { Player } from '../engine/Entity.js';
+import { PlayerDatabase } from '../database/PlayerDatabase.js';
 
 /**
  * WebSocket server for handling multiplayer connections
@@ -11,12 +12,16 @@ export class GameServer {
     this.port = port;
     this.wss = null;
     this.connections = new Map(); // WebSocket -> Player ID mapping
+    this.playerDB = new PlayerDatabase();
   }
 
   /**
    * Start the server
    */
-  start() {
+  async start() {
+    // Initialize player database
+    await this.playerDB.init();
+
     this.wss = new WebSocketServer({ port: this.port });
 
     this.wss.on('connection', (ws) => {
@@ -126,11 +131,42 @@ export class GameServer {
       return;
     }
 
-    // Create new player
-    const player = new Player({
-      name: name.trim(),
-      locationId: this.world.startLocationId
-    });
+    const playerName = name.trim();
+    let player;
+    let isReturning = false;
+
+    // Try to load existing player
+    const existingPlayer = await this.playerDB.loadPlayer(playerName);
+
+    if (existingPlayer) {
+      // Returning player - restore their data
+      player = existingPlayer;
+      isReturning = true;
+
+      // Remove player's inventory items from any locations
+      // (in case they were dropped or world state diverged)
+      player.inventory.forEach(itemId => {
+        const item = this.world.getEntity(itemId);
+        if (item && item.locationId) {
+          const location = this.world.getLocation(item.locationId);
+          if (location) {
+            location.removeEntity(itemId);
+          }
+          // Mark item as being carried (no location)
+          item.locationId = null;
+        }
+      });
+
+      console.log(`Returning player: ${player.name} (${player.id}) with ${player.inventory.length} items`);
+    } else {
+      // New player
+      player = new Player({
+        name: playerName,
+        locationId: this.world.startLocationId
+      });
+
+      console.log(`New player created: ${player.name} (${player.id})`);
+    }
 
     // Add to world
     this.world.addPlayer(player);
@@ -143,9 +179,23 @@ export class GameServer {
       type: 'login_success',
       data: {
         playerId: player.id,
-        playerName: player.name
+        playerName: player.name,
+        isReturning
       }
     });
+
+    // Send welcome message
+    if (isReturning) {
+      this.sendToClient(ws, {
+        type: 'output',
+        message: `\nWelcome back, ${player.name}! Your journey continues...\n`
+      });
+    } else {
+      this.sendToClient(ws, {
+        type: 'output',
+        message: `\nWelcome to The Forgotten Realm, ${player.name}!\nType 'help' for available commands.\n`
+      });
+    }
 
     // Send initial look at location
     const result = await this.actionHandler.executeCommand(player.id, 'look');
@@ -160,7 +210,7 @@ export class GameServer {
       message: `${player.name} has entered the world.`
     }, player.id);
 
-    console.log(`Player ${player.name} (${player.id}) logged in`);
+    console.log(`Player ${player.name} (${player.id}) logged in${isReturning ? ' (returning)' : ' (new)'}`);
   }
 
   /**
@@ -218,17 +268,21 @@ export class GameServer {
   /**
    * Handle player disconnect
    */
-  handleDisconnect(playerId) {
+  async handleDisconnect(playerId) {
     const player = this.world.getPlayer(playerId);
 
     if (player) {
+      // Save player data (inventory, location, etc. all persist)
+      await this.playerDB.savePlayer(player);
+      console.log(`Saved player data: ${player.name} (${player.inventory.length} items in inventory)`);
+
       // Broadcast departure
       this.broadcastToLocation(player.locationId, {
         type: 'output',
         message: `${player.name} has left the world.`
       }, playerId);
 
-      // Remove player from world
+      // Remove player from active world (but data is saved)
       this.world.removePlayer(playerId);
 
       console.log(`Player ${player.name} (${playerId}) disconnected`);

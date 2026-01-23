@@ -78,7 +78,7 @@ class GameApplication {
     // Start game server
     const port = process.env.PORT || 8080;
     this.server = new GameServer(this.world, this.actionHandler, port);
-    this.server.start();
+    await this.server.start();
 
     // Start evolution engine
     this.evolutionEngine.start();
